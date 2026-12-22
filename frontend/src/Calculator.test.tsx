@@ -198,3 +198,85 @@ it("keeps scientific results intact when changing sign, then replaces them on di
   await userEvent.keyboard("6");
   expect(display()).toHaveTextContent(/^6$/);
 });
+
+it("keeps one alert outside the display across unchanged input and a failed retry", async () => {
+  const failure = () =>
+    Response.json({ error: { message: "cannot divide by zero" } }, { status: 422 });
+  const retry = Promise.withResolvers<Response>();
+  request.mockResolvedValueOnce(failure()).mockReturnValueOnce(retry.promise);
+  const user = userEvent.setup();
+  await user.keyboard("8/0=");
+  const notice = await screen.findByRole("alert");
+  expect(screen.getByRole("region", { name: "Display" })).not.toContainElement(notice);
+  await user.keyboard("0=");
+  expect(screen.getByRole("alert")).toBe(notice);
+  expect(notice).toHaveTextContent("Cannot divide by zero");
+  await act(async () => retry.resolve(failure()));
+  expect(screen.getByRole("alert")).toBe(notice);
+  await user.keyboard("2");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(notice).toHaveAttribute("aria-hidden", "true");
+});
+
+it("keeps the live value current through grouping, repeated backspaces and immediate re-entry", async () => {
+  await userEvent.keyboard("11111");
+  expect(display()).toHaveTextContent("11,111");
+  for (const text of ["1,111", "111", "11"]) {
+    fireEvent.keyDown(window, { key: "Backspace", repeat: true });
+    expect(display().textContent).toBe(text);
+  }
+  await userEvent.keyboard("22");
+  expect(display().textContent).toBe("1,122");
+  expect(screen.getAllByRole("status")).toHaveLength(1);
+  expect(request).not.toHaveBeenCalled();
+});
+
+it("keeps a missing operand error on repeated operator selection until reset", async () => {
+  await userEvent.keyboard("5+{Enter}+");
+  expect(screen.getByRole("alert")).toHaveTextContent("Enter the second number.");
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(display().textContent).toBe("0");
+  expect(request).not.toHaveBeenCalled();
+});
+
+it("animates edits only, cancelling stale motion and respecting reduced motion", async ({
+  onTestFinished,
+}) => {
+  // jsdom has no Web Animations API. Simulate a running transition and a
+  // fixed-width row so this test can exercise the interrupt and shift paths.
+  const animate = vi.fn();
+  const cancel = vi.fn();
+  let reduced = false;
+  vi.stubGlobal("matchMedia", () => ({ matches: !reduced }));
+  Object.assign(Element.prototype, { animate, getAnimations: () => [{ cancel }] });
+  const width = vi
+    .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.childElementCount * 20;
+    });
+  onTestFinished(() => {
+    width.mockRestore();
+    Reflect.deleteProperty(Element.prototype, "animate");
+    Reflect.deleteProperty(Element.prototype, "getAnimations");
+  });
+
+  const user = userEvent.setup();
+  await user.keyboard("12");
+  expect(animate.mock.contexts.at(-1)).toHaveTextContent("2");
+  expect(cancel).toHaveBeenCalled();
+  await user.keyboard("{Backspace}");
+  expect(display().textContent).toBe("1");
+  expect(animate.mock.contexts.at(-1)).toHaveTextContent("2");
+  expect(animate.mock.lastCall?.[0].at(-1)).toMatchObject({ opacity: 0 });
+
+  request.mockResolvedValueOnce(Response.json({ result: 1 }));
+  animate.mockClear();
+  await user.keyboard("r");
+  expect(screen.getByText("Result")).toBeVisible();
+  expect(animate).not.toHaveBeenCalled();
+  reduced = true;
+  await user.keyboard("123{Backspace}");
+  expect(display().textContent).toBe("12");
+  expect(animate).not.toHaveBeenCalled();
+});

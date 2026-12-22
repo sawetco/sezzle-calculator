@@ -17,17 +17,17 @@ The Go profile includes the server entry point. The unit suite calls the handler
 
 ## React
 
-All 26 Vitest tests passed. React Testing Library drives the component in jsdom. A mocked Fetch API exercises request payloads, errors, retry, cancellation and out-of-order completion.
+All 30 Vitest tests passed. React Testing Library drives the component in jsdom. A mocked Fetch API exercises request payloads, errors, retry, cancellation and out-of-order completion. The digit motion test stubs the Web Animations API and element width to check when animations run or cancel. Chrome checks the rendered motion.
 
 | Metric | Executed | Coverage |
 | --- | ---: | ---: |
-| Statements | 119 / 122 | 97.54% |
-| Branches | 143 / 147 | 97.27% |
-| Functions | 20 / 21 | 95.23% |
-| Lines | 105 / 106 | 99.05% |
+| Statements | 164 / 167 | 98.2% |
+| Branches | 174 / 179 | 97.2% |
+| Functions | 25 / 26 | 96.15% |
+| Lines | 144 / 145 | 99.31% |
 
-The profile includes `Calculator.tsx`, `useCalculator.ts` and `api.ts`. It excludes test files, test setup, the DOM mount in `main.tsx` and styles. See `frontend/coverage/index.html` or `frontend/coverage/coverage-summary.json`.
+The profile includes `Calculator.tsx`, `NumberDisplay.tsx`, `useCalculator.ts` and `api.ts`. It excludes test files, test setup, the DOM mount in `main.tsx` and styles. See `frontend/coverage/index.html` or `frontend/coverage/coverage-summary.json`.
 
 ## Browser verification
 
-Separate Chrome runs used the real Go API through Vite and through Docker Compose. Checks covered all seven operations, domain errors, keyboard focus, touch emulation, long values and eight viewport sizes from 320 × 568 to 1920 × 1080. Browser request interception simulated a failed connection and a delayed response. These checks do not contribute to the coverage percentages.
+Separate Chrome runs used the real Go API through Vite and through Docker Compose. Checks covered all seven operations, domain errors, keyboard focus, touch emulation, long values and eight viewport sizes from 320 × 568 to 1920 × 1080. Browser request interception simulated a failed connection and a delayed response. Motion checks included rapid entry, repeated backspacing, chained operations, persistent errors, dialog focus and dismissal, and reduced motion. These checks do not contribute to the coverage percentages.

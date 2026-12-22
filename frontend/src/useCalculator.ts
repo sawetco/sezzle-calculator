@@ -10,7 +10,10 @@ import {
 
 // Strings are editable input. Numbers are results, replaced by the next digit.
 type Entry = string | number;
+export type DigitChange = "insert" | "delete";
+
 type Draft = {
+  change?: DigitChange;
   entry: Entry;
   binary?: { left: Entry; operation: Binary };
   equation?: string;
@@ -62,6 +65,7 @@ export function useCalculator() {
     try {
       const value = await calculate(input, controller.signal);
       if (controller.signal.aborted) return;
+      setError("");
       if (next) {
         setDraft({ entry: "", binary: { left: value, operation: next } });
       } else {
@@ -83,6 +87,12 @@ export function useCalculator() {
     }
   }
 
+  function edit(next: Draft) {
+    if (entry === next.entry && binary === next.binary) return;
+    setError("");
+    setDraft(next);
+  }
+
   function press(key: Key) {
     if (key === "clear") {
       active.current?.abort();
@@ -93,23 +103,22 @@ export function useCalculator() {
       return;
     }
     if (active.current) return;
-    setError("");
 
     if (key === "backspace") {
-      if (typeof entry === "number") setDraft({ entry: "", binary });
-      else if (entry === "" && binary) setDraft({ entry: binary.left });
-      else setDraft({ entry: entry.slice(0, -1), binary });
+      if (typeof entry === "number") edit({ entry: "", binary });
+      else if (entry === "" && binary) edit({ entry: binary.left });
+      else edit({ entry: entry.slice(0, -1), binary, change: "delete" });
     } else if (key === "sign" || (key === "subtract" && entry === "")) {
-      setDraft({ entry: signed(entry), binary });
+      edit({ entry: signed(entry), binary });
     } else if (key === "." || isDigit(key)) {
       const value = append(typeof entry === "number" ? "" : entry, key);
       if (value.replace(/\D/g, "").length > maxDigits) {
         setError(`Enter up to ${maxDigits} digits.`);
         return;
       }
-      setDraft({ entry: value, binary });
+      edit({ entry: value, binary, change: "insert" });
     } else if (entry === "" && binary && isBinary(key)) {
-      setDraft({ entry: "", binary: { ...binary, operation: key } });
+      if (key !== binary.operation) edit({ entry: "", binary: { ...binary, operation: key } });
     } else if (entry === "" || !Number.isFinite(Number(entry))) {
       setError(binary ? "Enter the second number." : "Enter a number first.");
     } else if (key === "sqrt" || key === "percent") {
@@ -122,7 +131,7 @@ export function useCalculator() {
         key === "equals" ? undefined : key,
       );
     } else if (key !== "equals") {
-      setDraft({ entry: "", binary: { left: entry, operation: key } });
+      edit({ entry: "", binary: { left: entry, operation: key } });
     } else if (typeof entry !== "number") {
       setError("Choose an operation.");
     }
@@ -133,6 +142,7 @@ export function useCalculator() {
     pending,
     error,
     value: String(entry === "" ? (binary?.left ?? "0") : entry),
+    change: draft.change,
     expression: prefix || (equation ? `${equation} =` : ""),
     selected: binary?.operation,
     isResult: typeof entry === "number" && !binary,

@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { isBinary, operators } from "./api";
+import NumberDisplay from "./NumberDisplay";
 import { isDigit, type Key, useCalculator } from "./useCalculator";
 
 const backspace = (
@@ -62,17 +63,35 @@ const shortcuts: Record<string, Key> = {
   Backspace: "backspace",
 };
 
-function displayNumber(value: string) {
-  if (value.includes("e")) return value.replace(/^-/, "−");
-  return value
-    .replace(/^-/, "−")
-    .replace(/\d+/, (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ","));
+function ErrorNotice({ message }: { message: string }) {
+  // Retain the text through the exit, but remove the alert from the accessibility tree immediately.
+  const [last, setLast] = useState(message);
+  if (message && message !== last) setLast(message);
+
+  return (
+    <div className="notice" role={message ? "alert" : undefined} aria-hidden={!message}>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="10" cy="10" r="8" />
+        <path d="M10 6v4.5M10 14h.01" />
+      </svg>
+      {last}
+    </div>
+  );
 }
 
 export default function Calculator() {
-  const { press, pending, error, value, expression, selected, isResult } = useCalculator();
+  const { press, pending, error, value, change, expression, selected, isResult } =
+    useCalculator();
   const dialog = useRef<HTMLDialogElement>(null);
-  const number = displayNumber(value);
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (
       dialog.current?.open ||
@@ -100,6 +119,7 @@ export default function Calculator() {
 
   return (
     <main className="calculator">
+      <ErrorNotice message={error} />
       <header>
         <h1>
           <img src="/mark.svg" alt="" width="27" height="27" />
@@ -137,15 +157,7 @@ export default function Calculator() {
             {expression}
           </span>
         </div>
-        <output
-          aria-live="polite"
-          aria-atomic="true"
-          aria-label="Calculator display"
-          style={{ fontSize: `min(var(--max-size), ${150 / Math.max(number.length, 1)}cqi)` }}
-        >
-          {number}
-        </output>
-        {error && <div role="alert">{error}</div>}
+        <NumberDisplay value={value} change={change} />
       </section>
       <div className="keypad">
         {keys.map(([key, symbol, label]) => (

@@ -14,7 +14,7 @@ Open [127.0.0.1:9173](http://127.0.0.1:9173). Nginx serves the production build 
 
 ## Run locally
 
-Use Go 1.26 or newer and Node.js 24 with npm. Start each terminal in the repository root.
+Use an up-to-date Go 1.27 toolchain (the current Go 1.26 patch release is also supported) and Node.js 24 LTS with npm. Node.js 26 LTS is supported by the frontend tooling. See the official [Go downloads](https://go.dev/dl/) and [Node.js releases](https://nodejs.org/en/about/previous-releases) for current patch releases. Start each terminal in the repository root.
 
 **Terminal 1 — API**
 

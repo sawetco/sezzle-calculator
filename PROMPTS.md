@@ -1,6 +1,19 @@
-# AI prompts
+# AI-assisted development workflow
 
-The prompts below are in chronological order. Line breaks and Markdown escaping are normalized.
+The assessment permits AI assistance. This project used AI for implementation and review, with the candidate directing requirements, reviewing the resulting application and independently exercising the local build.
+
+The workflow was organized around four engineering steps:
+
+1. **Requirements and architecture:** translate the brief into a minimal React/TypeScript frontend and a stateless Go REST API, with explicit numeric and validation rules.
+2. **Implementation:** separate the arithmetic engine from HTTP handling, and build a keyboard-accessible interface backed by the API.
+3. **Verification:** run unit tests, coverage, static checks, builds, and real-browser and Docker checks; correct issues identified during review.
+4. **Interaction refinement:** polish input motion, dialog transitions, and error feedback without adding runtime dependencies or changing the API.
+
+The original prompts used for implementation and review follow in chronological order. The measured verification results and their scope are in [COVERAGE.md](COVERAGE.md); setup and design decisions are in [README.md](README.md).
+
+## Prompt log
+
+Line breaks and Markdown escaping are normalized.
 Bracketed text replaces a local username and an unrelated project name.
 
 ## Project request
@@ -145,3 +158,67 @@ delegate.
 ```text
 The submission is the sezzle-calculator folder on the Desktop. Only inspect that directory.
 ```
+
+## Final UI polish
+
+```text
+Perform a final UI polish pass on the existing Sezzle calculator. The application is already
+functional and verified. Preserve its visual identity, color palette, layout, typography, API
+contract, and calculation behavior.
+
+Use Emil Kowalski’s animate and review-animations skills and Craftwork’s better-ui guidance as
+references for thoughtful motion and interaction design. Keep any skill installation
+project-scoped and out of the submission repository. Do not add runtime dependencies, animation
+libraries, or toast packages. Use CSS and the existing React implementation.
+
+Refine the following interactions:
+
+- Make digit entry feel tactile and responsive. Newly entered digits should subtly slide into
+  position from the right, while deleted digits should move out toward the right. Existing digits
+  should transition naturally when their position changes. Aim for approximately 100–140 ms,
+  without delaying input, replaying animations unnecessarily, or disrupting rapid typing.
+- Give the shortcuts dialog a refined entrance and exit using subtle opacity and scale
+  transitions, approximately 160–200 ms. Preserve native dialog semantics, focus management, and
+  keyboard dismissal.
+- Move error messages outside the calculator display into a compact, visually consistent
+  notification near the calculator. Give it a subtle entrance and exit inspired by well-crafted
+  toast interactions, but keep actionable errors visible until corrected. Avoid layout shifts,
+  overlapping controls, duplicate announcements, and disappearing feedback.
+- Review button press feedback, operator selection, loading states, and result transitions.
+  Improve only interactions where motion provides meaningful feedback. Avoid decorative animation,
+  excessive bouncing, and artificial delays.
+- Respect prefers-reduced-motion, preserve screen-reader announcements, and ensure animations
+  remain interruptible during rapid keyboard and touch input.
+
+Keep the implementation lightweight, idiomatic, and maintainable. Prefer transform and opacity
+animations, avoid unnecessary state and abstractions, and do not animate by changing the actual
+numeric value or delaying API requests. Leave the Go backend untouched.
+
+Verify the changes in a real browser on desktop and mobile, including rapid typing, repeated
+backspacing, chained calculations, error recovery, dialog dismissal, reduced-motion behavior, and
+narrow viewport layouts. Rerun the existing tests, lint, type checking, coverage and production
+build. Add focused regression tests where necessary and update COVERAGE.md only with actual
+measured results.
+
+Append this actual prompt and any additional prompts used to PROMPTS.md, and accurately document
+any skills consulted. Make one meaningful local commit after verification. Do not publish, deploy,
+or submit the repository.
+
+The goal is subtle, high-quality craftsmanship, not a redesign. Stop once the polish is complete
+and verified.
+```
+
+## Interaction review task
+
+```text
+Review the existing calculator UI and tests read-only. Identify the most important interaction
+edge cases for digit motion, persistent errors and native dialog dismissal, with practical
+regression checks. Do not edit, start services, install anything, commit or delegate.
+```
+
+### Motion references consulted
+
+- Emil Kowalski’s [animate](https://github.com/emilkowalski/skills/tree/82d613b20ae1ef6e8c1951232d8f8edabf784f95/skills/animate) and [review-animations](https://github.com/emilkowalski/skills/tree/82d613b20ae1ef6e8c1951232d8f8edabf784f95/skills/review-animations) informed the easing, interruption checks and reduced-motion behavior. The requested 120 ms digit feedback is a deliberate exception to their default of skipping motion for frequent keyboard actions.
+- Jakub Krehel’s [Better UI on Craftwork](https://craftwork.design/skills/better-ui) and its [animation and entrance/exit guides](https://github.com/jakubkrehel/skills/tree/c0588bb/skills/better-ui) informed press feedback, reversible transitions and native dialog styling.
+
+The reference files were read outside the submission repository. No skills or animation packages were installed in the app.
