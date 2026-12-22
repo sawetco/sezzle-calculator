@@ -1,0 +1,9 @@
+.local/
+backend/calculator
+backend/sezzle-calculator
+backend/*.exe
+backend/coverage.*
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.env*
