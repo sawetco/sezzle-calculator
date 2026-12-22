@@ -1,0 +1,15 @@
+services:
+  backend:
+    build: ./backend
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8173/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CALCULATOR_PORT:-9173}:8080"
